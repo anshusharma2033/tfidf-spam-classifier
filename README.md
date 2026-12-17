@@ -1,136 +1,252 @@
-# TF-IDF Spam Classifier — FastAPI + Docker + Dev Container
+# TF-IDF Spam Classifier
 
-A small, production-oriented text classification service. It uses a scikit-learn
-pipeline containing `TfidfVectorizer` (unigrams + bigrams) and `MultinomialNB`.
-The API returns `spam` or `ham` (not spam), plus a model probability score.
+A production-oriented SMS Spam Classification system built using **TF-IDF, Machine Learning, FastAPI, Streamlit, and Docker**.
 
-## Project structure
+The application classifies text messages into two categories:
+
+- **Spam** – Unwanted or potentially fraudulent messages.
+- **Ham** – Legitimate messages.
+
+It uses a Scikit-learn Pipeline combining TF-IDF feature extraction (unigrams and bigrams) with a Multinomial Naive Bayes classifier. The trained model is served through a FastAPI backend, with a Streamlit frontend for interactive predictions.
+
+---
+
+## Features
+
+- SMS spam detection using TF-IDF.
+- Unigram and bigram text feature extraction.
+- Multinomial Naive Bayes classification.
+- Single-message prediction API.
+- Batch prediction API.
+- Prediction confidence scores.
+- Interactive Streamlit frontend.
+- REST API built with FastAPI.
+- Dockerized API and frontend.
+- Docker Compose orchestration.
+- Automated API tests using Pytest.
+- Health-check endpoint.
+- Non-root Docker container execution.
+
+## Tech Stack
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python 3.11 |
+| Machine Learning | Scikit-learn |
+| Feature Extraction | TF-IDF |
+| Classification | Multinomial Naive Bayes |
+| Backend | FastAPI |
+| Frontend | Streamlit |
+| Data Processing | Pandas |
+| Model Serialization | Joblib |
+| Containerization | Docker |
+| Orchestration | Docker Compose |
+| Testing | Pytest, HTTPX |
+
+## System Architecture
+
+```text
+             SMS Message
+                  |
+                  v
+          Streamlit Frontend
+                  |
+                  v
+             FastAPI
+                  |
+                  v
+          Input Validation
+                  |
+                  v
+           TF-IDF Vectorizer
+                  |
+                  v
+       Multinomial Naive Bayes
+                  |
+                  v
+          Prediction Result
+                  |
+          +-------+-------+
+          |               |
+          v               v
+         HAM             SPAM
+          |
+          v
+     Confidence Score
+```
+
+## Project Structure
 
 ```text
 tfidf-spam-classifier/
+│
 ├── .devcontainer/
+│   ├── Dockerfile
 │   ├── devcontainer.json
-│   └── Dockerfile
+│   └── devcontainer-lock.json
+│
 ├── data/
 │   └── .gitkeep
+│
 ├── models/
+│   ├── spam_classifier.joblib
+│   ├── metrics.json
 │   └── .gitkeep
+│
 ├── src/
 │   ├── __init__.py
 │   ├── download_data.py
 │   ├── train.py
 │   └── main.py
+│
 ├── tests/
 │   └── test_api.py
-├── .dockerignore
-├── .gitignore
+│
+├── app.py
 ├── Dockerfile
+├── Dockerfile.streamlit
 ├── docker-compose.yml
 ├── requirements.txt
+├── .dockerignore
+├── .gitignore
 └── README.md
 ```
 
-## 1. Open the project in VS Code Dev Container
+## Machine Learning Pipeline
 
-1. Extract/open this project folder in VS Code.
-2. Install the **Dev Containers** extension if it is not already installed.
-3. Press `Ctrl+Shift+P` → choose **Dev Containers: Reopen in Container**.
-4. Wait for the image build and Python dependencies to finish.
-5. Open VS Code's integrated terminal. You should be inside the Dev Container.
+The classification pipeline consists of two major components:
 
-The Dev Container includes Docker-in-Docker, so Docker commands can be run from
-its terminal. The API uses port `8000`; it does not use or replace port `5000`.
+**1. TF-IDF Vectorization**
 
-## 2. Download the training dataset
+Converts text messages into numerical feature vectors using Term Frequency–Inverse Document Frequency.
 
-From the project root, inside the Dev Container terminal:
+Configuration:
+- Unigrams and bigrams
+- Maximum features: 10,000
+- Minimum document frequency: 2
+- Sublinear term frequency enabled
+
+**2. Multinomial Naive Bayes**
+
+The extracted TF-IDF features are passed to a Multinomial Naive Bayes classifier.
+
+Configuration:
+- Alpha: 0.5
+
+The complete fitted pipeline is saved using Joblib and reused during inference.
+
+## Model Evaluation
+
+The model was evaluated on a held-out test dataset.
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 98% |
+| Ham Precision | 0.98 |
+| Ham Recall | 1.00 |
+| Ham F1-score | 0.99 |
+| Spam Precision | 0.99 |
+| Spam Recall | 0.86 |
+| Spam F1-score | 0.92 |
+
+**Test dataset:** 1,115 messages  
+- Ham: 966
+- Spam: 149
+
+These results represent one evaluation split. Performance may vary on new messages and real-world data.
+
+## Getting Started
+
+### Prerequisites
+
+Install the following:
+
+- Python 3.11
+- Git
+- Docker Engine
+- Docker Compose
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/anshusharma2033/tfidf-spam-classifier.git
+
+cd tfidf-spam-classifier
+```
+
+### 2. Create a virtual environment
+
+```bash
+python3 -m venv .venv
+```
+
+Activate it:
+
+```bash
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Download the dataset
 
 ```bash
 python -m src.download_data
 ```
 
-This downloads the public UCI SMS Spam Collection dataset into
-`data/SMSSpamCollection`. The raw dataset is intentionally excluded from Git
-and from the production Docker image.
+This downloads the UCI SMS Spam Collection dataset into the `data/` directory.
 
-## 3. Train and evaluate the model
+### 5. Train the model
 
 ```bash
 python -m src.train
 ```
 
-This creates:
+The training process generates:
 
-- `models/spam_classifier.joblib` — the complete fitted TF-IDF + classifier pipeline.
-- `models/metrics.json` — held-out test metrics and confusion matrix.
+- `models/spam_classifier.joblib`
+- `models/metrics.json`
 
-Do not start the API until training has completed successfully.
+The repository also contains a previously trained model artifact.
 
-## 4. Run the API directly inside the Dev Container
+## Running the API
+
+Start the FastAPI development server:
 
 ```bash
 uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Open `http://localhost:8000/docs` for interactive Swagger documentation.
-Health endpoint: `http://localhost:8000/health`.
+API documentation:
 
-Example request:
+http://localhost:8000/docs
+
+Health check:
+
+http://localhost:8000/health
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | API and model health |
+| POST | `/predict` | Single-message prediction |
+| POST | `/predict/batch` | Batch-message prediction |
+| GET | `/docs` | Swagger API documentation |
+
+### Single Prediction Example
+
+Request:
 
 ```bash
 curl -X POST "http://localhost:8000/predict" \
-  -H "Content-Type: application/json" \
-  -d '{"text":"Congratulations! You have won a free prize. Call now!"}'
+-H "Content-Type: application/json" \
+-d '{"text":"Congratulations! You have won a free prize. Claim now!"}'
 ```
-
-Example batch request:
-
-```bash
-curl -X POST "http://localhost:8000/predict/batch" \
-  -H "Content-Type: application/json" \
-  -d '{"texts":["Hey, are we meeting today?","Claim your free cash prize now"]}'
-```
-
-## 5. Build and run the production Docker container
-
-Stop the local Uvicorn development server with `Ctrl+C`, then run:
-
-```bash
-docker compose up --build -d
-docker compose ps
-docker compose logs -f spam-api
-```
-
-Test the container:
-
-```bash
-curl http://localhost:8000/health
-curl -X POST "http://localhost:8000/predict" \
-  -H "Content-Type: application/json" \
-  -d '{"text":"You have won a free gift. Claim now!"}'
-```
-
-Stop it:
-
-```bash
-docker compose down
-```
-
-The Compose service maps only port `8000`. It does not stop, remove, or
-reconfigure any other container, including a local registry on port `5000`.
-
-## 6. Run tests
-
-```bash
-pytest -q
-```
-
-## API reference
-
-- `GET /health` — readiness check; returns 503 if the model is not loaded.
-- `POST /predict` — classify one text.
-- `POST /predict/batch` — classify up to 32 texts in one request.
-- `GET /docs` — Swagger UI.
 
 Example response:
 
@@ -142,19 +258,112 @@ Example response:
 }
 ```
 
-`confidence` is the probability assigned by the fitted Naive Bayes model. It
-is not a guarantee that the prediction is correct.
+The response is illustrative. Actual predictions and confidence scores depend on the input.
 
-## Important production notes
+### Batch Prediction Example
 
-- Training and inference use the exact same saved scikit-learn pipeline, so
-  TF-IDF vocabulary and IDF weights are preserved at inference time.
+```bash
+curl -X POST "http://localhost:8000/predict/batch" \
+-H "Content-Type: application/json" \
+-d '{"texts":["Hey, are we meeting today?","Claim your free cash prize now"]}'
+```
+
+## Running the Streamlit Frontend
+
+The project includes a Streamlit interface for interacting with the spam classification API.
+
+When running the complete application through Docker Compose, access:
+
+http://localhost:8501
+
+The API is available at:
+
+http://localhost:8000
+
+## Docker Deployment
+
+Build and start the API and Streamlit services:
+
+```bash
+docker compose up --build -d
+```
+
+Check running containers:
+
+```bash
+docker compose ps
+```
+
+View API logs:
+
+```bash
+docker compose logs -f spam-api
+```
+
+Check API health:
+
+```bash
+curl http://localhost:8000/health
+```
+
+The Docker setup includes:
+- Separate API and Streamlit containers.
+- Docker Compose service orchestration.
+- API health checks.
+- Non-root user execution for the API container.
+- Restart policies.
+
+To stop the application:
+
+```bash
+docker compose down
+```
+
+## Running Tests
+
+Run the API test suite:
+
+```bash
+python -m pytest -v
+```
+
+Tests cover:
+- Health endpoint.
+- Single-message prediction.
+- Batch prediction.
+- Blank input validation.
+- Missing input validation.
+- Invalid input type validation.
+- Empty text inside batch requests.
+
+## Production Considerations
+
+- The same fitted TF-IDF pipeline is used during training and inference.
 - Input length and batch size are bounded.
-- The container runs as a non-root user and has a health check.
-- Pin and regularly update dependencies; scan images and dependencies in CI.
-- Validate model quality on representative, recent data before real deployment.
-- `joblib` model files must come from a trusted source. Loading an untrusted
-  serialized model can execute arbitrary code.
-- This is a practical baseline, not a complete enterprise deployment. Add
-  authentication, TLS termination, rate limiting, monitoring, and model/data
-  drift checks before exposing it publicly.
+- Model artifacts should come from trusted sources.
+- Confidence scores are not guarantees of prediction correctness.
+- Model quality should be validated on representative, recent datasets.
+- Public deployment should include authentication, HTTPS, rate limiting, monitoring, and model/data drift checks.
+
+This project is a practical machine learning deployment baseline, not a complete enterprise security solution.
+
+## Future Improvements
+
+- GitHub Actions for automated testing and CI.
+- Model monitoring and drift detection.
+- Improved spam detection using advanced NLP techniques.
+- Model versioning and experiment tracking.
+- Cloud deployment.
+- Authentication and API rate limiting.
+
+## Author
+
+**Anshu Sharma**
+
+B.Tech – Artificial Intelligence and Data Science
+
+GitHub: https://github.com/anshusharma2033
+
+---
+
+If you find this project useful, consider giving the repository a ⭐ on GitHub.
