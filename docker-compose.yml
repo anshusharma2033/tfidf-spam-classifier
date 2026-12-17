@@ -1,0 +1,30 @@
+
+services:
+  spam-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tfidf-spam-classifier:1.0.0
+    container_name: tfidf-spam-api
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_PATH: /app/models/spam_classifier.joblib
+      MAX_TEXT_LENGTH: "10000"
+      MAX_BATCH_SIZE: "32"
+      LOG_LEVEL: INFO
+    restart: unless-stopped
+    init: true
+
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    container_name: tfidf-spam-frontend
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://spam-api:8000
+    depends_on:
+      - spam-api
+    restart: unless-stopped

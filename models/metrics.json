@@ -1,0 +1,48 @@
+{
+  "created_at_utc": "2026-12-17T03:31:26.468551+00:00",
+  "dataset_rows": 5574,
+  "train_rows": 4459,
+  "test_rows": 1115,
+  "accuracy": 0.9802690582959641,
+  "precision_spam": 0.9922480620155039,
+  "recall_spam": 0.8590604026845637,
+  "f1_spam": 0.920863309352518,
+  "confusion_matrix_labels_ham_spam": [
+    [
+      965,
+      1
+    ],
+    [
+      21,
+      128
+    ]
+  ],
+  "classification_report": {
+    "ham": {
+      "precision": 0.9787018255578094,
+      "recall": 0.9989648033126294,
+      "f1-score": 0.9887295081967213,
+      "support": 966.0
+    },
+    "spam": {
+      "precision": 0.9922480620155039,
+      "recall": 0.8590604026845637,
+      "f1-score": 0.920863309352518,
+      "support": 149.0
+    },
+    "accuracy": 0.9802690582959641,
+    "macro avg": {
+      "precision": 0.9854749437866566,
+      "recall": 0.9290126029985966,
+      "f1-score": 0.9547964087746197,
+      "support": 1115.0
+    },
+    "weighted avg": {
+      "precision": 0.980512040115833,
+      "recall": 0.9802690582959641,
+      "f1-score": 0.9796603928354781,
+      "support": 1115.0
+    }
+  },
+  "model": "TfidfVectorizer(1,2) + MultinomialNB(alpha=0.5)"
+}
